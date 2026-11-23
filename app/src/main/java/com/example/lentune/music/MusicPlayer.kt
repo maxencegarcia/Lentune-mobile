@@ -10,7 +10,7 @@ import com.example.lentune.music.MusicLibrary
 class MusicPlayer (context: Context){
     val appcontext = context.applicationContext
     private val player = ExoPlayer.Builder(appcontext).build()
-    
+
     fun playPause(){
         if (player.isPlaying)
             player.pause()
