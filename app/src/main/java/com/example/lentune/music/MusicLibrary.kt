@@ -1,0 +1,31 @@
+package com.example.lentune.music
+
+data class Track(val id: String, val titre: String, val artiste: String?=null, val nom_fichier: String, val nom_cover: String = "default_cover.png")
+object MusicLibrary{
+    val morceaux = mutableListOf<Track>();
+    init {
+        morceaux.add(
+            Track(id = "1", titre = "Musique1", nom_fichier = "musique1.mp3", nom_cover = "cover1.png")
+        )
+        morceaux.add(
+            Track(id = "2", titre = "Musique2", nom_fichier = "musique2.mp3", nom_cover = "cover2.png")
+        )
+        morceaux.add(
+            Track(id = "3", titre = "Musique3", nom_fichier = "musique3.mp3", nom_cover = "cover3.png")
+        )
+
+    }
+    fun ajouter(track: Track){
+        morceaux.add(track)
+    }
+    fun cheminmusic(track: Track): String {
+        var dest = "asset:///music/"
+        dest+= track.nom_fichier
+        return dest
+    }
+    fun chemincover(track: Track): String {
+        var dest = "covers/"
+        dest+= track.nom_cover
+        return dest
+    }
+}
