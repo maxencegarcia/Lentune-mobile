@@ -12,13 +12,17 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Button
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import com.example.lentune.music.MusicLibrary.chemincover
@@ -32,6 +36,7 @@ fun MusicScreen(
     LaunchedEffect(musicPlayer.isactive) {
         while (musicPlayer.isactive) {
             musicPlayer.actupos()
+
             delay(500)
         }
     }
@@ -45,11 +50,13 @@ fun MusicScreen(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
 
+        // nom artiste en haut
         if (track!=null){
             if (track.artiste!= null)
                 Text(text = track.artiste)
         }
 
+        // la cover
         if (track != null) {
             val context = LocalContext.current
             val chemin = chemincover(track)
@@ -64,6 +71,16 @@ fun MusicScreen(
                 Text(text = track.artiste)
         } else {
             Text("Aucun morceau")
+        }
+        var valeurslider by remember { mutableStateOf<Float>(0f) } // le <Float est useless
+        var manualmoove by remember { mutableStateOf(false) } // pour eviter un bug de slider
+        if (track!=null){
+            Slider(value = valeurslider, onValueChange = {newvalue -> valeurslider = newvalue; manualmoove =true}, valueRange = 0f..musicPlayer.timemusic.toFloat(), onValueChangeFinished = {musicPlayer.moove(valeurslider.toLong()); musicPlayer.actupos(); manualmoove = false})
+        }
+        if (!manualmoove) {
+            LaunchedEffect(musicPlayer.currentpose) {
+                valeurslider = musicPlayer.currentpose.toFloat()
+            }
         }
 
 
