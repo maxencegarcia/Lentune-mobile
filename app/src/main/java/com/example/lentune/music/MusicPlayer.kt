@@ -36,6 +36,10 @@ class MusicPlayer (context: Context){
             }
         }
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int){
+            val duration = player.duration
+            if (duration != C.TIME_UNSET){
+                timemusic = duration
+            }
             currentindex = player.currentMediaItemIndex
         }
         override fun onPlaybackStateChanged(state: Int){
@@ -68,6 +72,10 @@ class MusicPlayer (context: Context){
     }
     fun actupos(){
         currentpose = player.currentPosition
+        val duration = player.duration
+        if (duration != C.TIME_UNSET){
+            timemusic = duration
+        }
     }
 
 
