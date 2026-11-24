@@ -1,11 +1,11 @@
 package com.example.lentune.music
 
-data class Track(val id: String, val titre: String, val artiste: String?=null, val nom_fichier: String, val nom_cover: String = "default_cover.png")
+data class Track(val id: String, val titre: String, val artiste: String?="Je sais c'est qui", val nom_fichier: String, val nom_cover: String = "default_cover.png")
 object MusicLibrary{
     val morceaux = mutableListOf<Track>();
     init {
         morceaux.add(
-            Track(id = "1", titre = "Musique1", nom_fichier = "musique1.mp3", nom_cover = "cover1.png")
+            Track(id = "1", titre = "Musique1", artiste = "wow c'est moi", nom_fichier = "musique1.mp3", nom_cover = "cover1.png")
         )
         morceaux.add(
             Track(id = "2", titre = "Musique2", nom_fichier = "musique2.mp3", nom_cover = "cover2.png")
