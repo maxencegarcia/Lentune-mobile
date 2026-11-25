@@ -1,22 +1,23 @@
 package com.example.lentune.music
+
+import android.content.ComponentName
 import android.content.Context
-import androidx.compose.material3.FabPosition
-import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
-import androidx.media3.exoplayer.ExoPlayer
-import com.example.lentune.music.Track
-import androidx.media3.common.MediaItem
-import androidx.media3.common.Player
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.media3.common.C
-import androidx.media3.exoplayer.source.ClippingMediaSource
-import com.example.lentune.music.MusicLibrary
-import com.google.common.base.Objects
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
+import androidx.media3.session.MediaController
+import androidx.media3.session.SessionToken
+import com.google.common.util.concurrent.ListenableFuture
+import com.google.common.util.concurrent.MoreExecutors
 
 class MusicPlayer (context: Context){
     val appcontext = context.applicationContext
-    private val player = ExoPlayer.Builder(appcontext).build()
+    // private val player = ExoPlayer.Builder(appcontext).build()
+    private var controller: MediaController? =null
+    private lateinit var controllerfuture: ListenableFuture<MediaController>
     var currentindex by mutableStateOf(0)
         private set
     var isactive by mutableStateOf(false)
@@ -25,6 +26,7 @@ class MusicPlayer (context: Context){
         private set
     var timemusic by mutableStateOf(0L)
         private set
+    private var pendingTracks: List<Track>? = null
 
     private val listener = object : Player.Listener{
         override fun onIsPlayingChanged(isPlaying: Boolean){
@@ -36,6 +38,7 @@ class MusicPlayer (context: Context){
             }
         }
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int){
+            val player = controller ?: return
             val duration = player.duration
             if (duration != C.TIME_UNSET){
                 timemusic = duration
@@ -43,6 +46,7 @@ class MusicPlayer (context: Context){
             currentindex = player.currentMediaItemIndex
         }
         override fun onPlaybackStateChanged(state: Int){
+            val player = controller ?: return
             if (state == Player.STATE_READY) {
                 val duration = player.duration
                 if (duration != C.TIME_UNSET){
@@ -52,25 +56,71 @@ class MusicPlayer (context: Context){
         }
     }
 
+    // modif pour fonctionner plus tard en back
     init {
-        player.addListener(listener)
+        val sessionToken = SessionToken(
+            appcontext,
+            ComponentName(appcontext, PlaybackService::class.java)
+        )
+
+        controllerfuture = MediaController.Builder(
+            appcontext,
+            sessionToken
+        ).buildAsync()
+
+        controllerfuture.addListener({
+            controller = controllerfuture.get()
+
+            // On ajoute le liste une fois co
+            controller?.addListener(listener)
+            controller?.let { player ->
+                currentindex = player.currentMediaItemIndex
+                isactive = player.isPlaying
+                currentpose = player.currentPosition
+
+                if (player.duration != C.TIME_UNSET) {
+                    timemusic = player.duration
+                }
+            }
+
+            // recup état actuel
+            controller?.let { player ->
+                currentindex = player.currentMediaItemIndex
+                isactive = player.isPlaying
+                currentpose = player.currentPosition
+
+                if (player.duration != C.TIME_UNSET) {
+                    timemusic = player.duration
+                }
+            }
+            pendingTracks?.let { tracks ->
+                charger(tracks)
+                pendingTracks = null
+            }
+
+        },  MoreExecutors.directExecutor())
     }
     fun playPause(){
+        val player = controller ?: return
         if (player.isPlaying)
             player.pause()
         else
             player.play()
     }
     fun next(){
+        val player = controller ?: return
         player.seekToNextMediaItem()
     }
     fun previous(){
+        val player = controller ?: return
         player.seekToPrevious()
     }
     fun moove( positionEnMs: Long){
-            player.seekTo(positionEnMs)
+        val player = controller ?: return
+        player.seekTo(positionEnMs)
     }
     fun actupos(){
+        val player = controller ?: return
         currentpose = player.currentPosition
         val duration = player.duration
         if (duration != C.TIME_UNSET){
@@ -79,15 +129,24 @@ class MusicPlayer (context: Context){
     }
 
 
-    fun release(){
-        player.release()
+    fun release() {
+        controller?.removeListener(listener)
+        MediaController.releaseFuture(controllerfuture)
+        controller = null
     }
     fun jouer(index: Int){
+        val player = controller ?: return
+        if (index !in 0 until player.mediaItemCount) return
         player.seekTo(index, 0L) // 0L c'est pour le timecode
         player.prepare()
         player.play()
     }
     fun charger(track: List<Track>){
+        val player = controller
+        if (player == null){
+            pendingTracks = track
+            return
+        }
         val item = track.map({val chemin = MusicLibrary.cheminmusic(it)
             MediaItem.fromUri(chemin)})
         player.setMediaItems(item)
