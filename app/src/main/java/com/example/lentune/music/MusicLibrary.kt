@@ -1,6 +1,6 @@
 package com.example.lentune.music
 
-data class Track(val id: String, val titre: String, val artiste: String?="Je sais c'est qui", val nom_fichier: String, val nom_cover: String = "default_cover.png")
+data class Track(val id: String, val titre: String, val artiste: String?="Je sais pas c'est qui", val nom_fichier: String, val nom_cover: String = "default_cover.png", val uri: String? =null, val uricover: String? = null)
 object MusicLibrary{
     val morceaux = mutableListOf<Track>();
     init {
@@ -19,13 +19,18 @@ object MusicLibrary{
         morceaux.add(track)
     }
     fun cheminmusic(track: Track): String {
-        var dest = "asset:///music/"
-        dest+= track.nom_fichier
-        return dest
+        if (track.uri == null) {
+            var dest = "asset:///music/"
+            dest += track.nom_fichier
+            return dest
+        }
+        else return track.uri
     }
     fun chemincover(track: Track): String {
-        var dest = "covers/"
-        dest+= track.nom_cover
-        return dest
+        if (track.uricover == null) {
+            var dest = "covers/"
+            dest += track.nom_cover
+            return dest
+        }else return track.uricover
     }
 }

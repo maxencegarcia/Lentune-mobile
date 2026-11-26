@@ -55,4 +55,5 @@ dependencies {
     implementation(libs.androidx.media3.exoplayer)
     implementation(libs.androidx.media3.session)
     implementation("androidx.compose.material:material-icons-extended")
+    implementation("dev.ffmpegkit-maintained:yt-dlp-android:2.0.2")
 }
