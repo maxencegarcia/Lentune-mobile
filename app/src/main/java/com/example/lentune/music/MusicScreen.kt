@@ -73,6 +73,9 @@ import com.example.lentune.music.MusicLibrary.chemincover
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import kotlinx.coroutines.withContext
 
 // ---------- Palette noir / orange ----------
@@ -152,8 +155,32 @@ fun MusicScreen(
                     var recherche = rememberTextFieldState(initialText = "")
                     TextField(
                         state = recherche,
-                        label = {Text("Rechercher une musique")},
-                        placeholder = {Text("entrez le nom de la musique souhaité")}
+                        lineLimits = TextFieldLineLimits.SingleLine,
+                        placeholder = { Text("Rechercher une musique", fontSize = 15.sp) },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Rounded.Search,
+                                contentDescription = null
+                            )
+                        },
+                        shape = RoundedCornerShape(28.dp),
+                        colors = TextFieldDefaults.colors(
+                            focusedTextColor = LentuneTextPrimary,
+                            unfocusedTextColor = LentuneTextPrimary,
+                            focusedContainerColor = Color(0xFF262626),
+                            unfocusedContainerColor = Color(0xFF1E1E1E),
+                            cursorColor = LentuneOrange,
+                            focusedIndicatorColor = Color.Transparent,
+                            unfocusedIndicatorColor = Color.Transparent,
+                            disabledIndicatorColor = Color.Transparent,
+                            focusedPlaceholderColor = LentuneTextSecondary,
+                            unfocusedPlaceholderColor = LentuneTextSecondary,
+                            focusedLeadingIconColor = LentuneOrange,
+                            unfocusedLeadingIconColor = LentuneTextSecondary
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 8.dp)
                     )
                     var tracks = MusicLibrary.morceaux
                     var temporecherchemusiclibrairie : MutableList<Track>? = null
