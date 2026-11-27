@@ -15,11 +15,11 @@ Je n'ai absolument aucune idée de la direction que prendra ce projet, ni jusqu'
 
 
 Tâches que je voudrais réalisé :
-- [ ] optimiser la bibliothèque quand il y a beaucoup de musique et donc de cover a afficher
+- [x] optimiser la bibliothèque quand il y a beaucoup de musique et donc de cover a afficher
 - [ ] rajouter de quoi rechercher des musique dans la bibliothèque
 - [ ] rajouter des musique sans devoir passer par le code et devoir ecrire dedans (déjà fait une experimentation avec ytdlp mais la version android refuse d'installer des musique youtube etc donc a voir peut etre en passant par le stockage du téléphone)
 - [ ] faire une version desktop (dernier point a faire et du coup ça ne seras surement pas sur ce repo)
-
+- [x] ajouter une option pour avoir de l'aléatoire dans les musique
 
 si jamais l'app ressemble a ça :
 
