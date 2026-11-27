@@ -27,7 +27,7 @@ class MainActivity : ComponentActivity() {
         musicPlayer.charger(MusicLibrary.morceaux)
         musicPlayer.jouer(0)
         musicDownloader = MusicDownloader(this)
-        musicDownloader.downloadFromurl("https://archive.org/details/ttb2026-09-06.ca-14.flac/01-Don't+Let+Me+Slide.flac")
+//        musicDownloader.downloadFromurl("https://archive.org/details/ttb2026-09-06.ca-14.flac/01-Don't+Let+Me+Slide.flac")
 
         enableEdgeToEdge()
 

@@ -23,6 +23,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.MusicNote
@@ -40,6 +41,7 @@ import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
@@ -134,7 +136,7 @@ fun MusicScreen(
         controller.isAppearanceLightNavigationBars = false
     }
 
-    val track = MusicLibrary.morceaux
+    var track = MusicLibrary.morceaux
         .getOrNull(musicPlayer.currentindex)
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val scope = rememberCoroutineScope()
@@ -147,6 +149,25 @@ fun MusicScreen(
                     drawerContainerColor = LentuneSurface,
                     drawerContentColor = LentuneTextPrimary
                 ) {
+                    var recherche = rememberTextFieldState(initialText = "")
+                    TextField(
+                        state = recherche,
+                        label = {Text("Rechercher une musique")},
+                        placeholder = {Text("entrez le nom de la musique souhaité")}
+                    )
+                    var tracks = MusicLibrary.morceaux
+                    var temporecherchemusiclibrairie : MutableList<Track>? = null
+                    if (recherche.text.toString() != ""){
+                        temporecherchemusiclibrairie = tracks
+                        tracks = tracks.filter {
+                            it.titre.contains(recherche.text.toString(), ignoreCase = true) ||
+                                    it.artiste?.contains(recherche.text.toString(), ignoreCase = true) == true
+                        } as MutableList<Track>
+                    }
+                    if (recherche.text.toString() == "" && temporecherchemusiclibrairie != null){
+                        tracks = temporecherchemusiclibrairie
+                        temporecherchemusiclibrairie = null
+                    }
                     Text(
                         text = "WaW jolie bibliothèque",
                         color = LentuneTextPrimary,
@@ -156,14 +177,15 @@ fun MusicScreen(
                     )
                     LazyColumn(modifier = Modifier.padding(horizontal = 12.dp)) {
                         itemsIndexed(
-                            items = MusicLibrary.morceaux,
+                            items = tracks,
                             key = { _, morceau -> morceau.id }
-                        ) { index, morceau ->
+                        ) { _, morceau ->
+                            val indexOriginal = MusicLibrary.morceaux.indexOf(morceau)
                             LibraryItem(
                                 morceau = morceau,
-                                selected = index == musicPlayer.currentindex,
+                                selected = indexOriginal == musicPlayer.currentindex,
                                 onClick = {
-                                    musicPlayer.jouer(index)
+                                    musicPlayer.jouer(indexOriginal)
                                     scope.launch { drawerState.close() }
                                 }
                             )
