@@ -1,7 +1,9 @@
 package com.example.lentune.music
 
 import android.app.Activity
+import android.content.Context
 import android.graphics.BitmapFactory
+import android.util.LruCache
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -26,6 +28,7 @@ import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material3.DrawerValue
@@ -44,6 +47,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -53,6 +57,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -63,8 +68,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import com.example.lentune.music.MusicLibrary.chemincover
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 // ---------- Palette noir / orange ----------
 private val LentuneOrange = Color(0xFFFF7A00)
@@ -83,6 +90,27 @@ private val LentuneColorScheme = darkColorScheme(
     surface = LentuneSurface,
     onSurface = LentuneTextPrimary
 )
+
+// ---------- Cache des pochettes (limité à 16 Mo) ----------
+private val coverCache = object : LruCache<String, ImageBitmap>(16 * 1024) {
+    override fun sizeOf(key: String, value: ImageBitmap): Int =
+        value.width * value.height * 4 / 1024
+}
+
+// Décode l'image en taille réduite (inSampleSize) puis la met en cache
+private fun chargerCover(context: Context, chemin: String, taille: Int): ImageBitmap? {
+    val cle = "$chemin@$taille"
+    coverCache.get(cle)?.let { return it }
+    return runCatching {
+        val bornes = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        context.assets.open(chemin).use { BitmapFactory.decodeStream(it, null, bornes) }
+        var echantillon = 1
+        while (bornes.outWidth / (echantillon * 2) >= taille) echantillon *= 2
+        val options = BitmapFactory.Options().apply { inSampleSize = echantillon }
+        context.assets.open(chemin).use { BitmapFactory.decodeStream(it, null, options) }
+            ?.asImageBitmap()
+    }.getOrNull()?.also { coverCache.put(cle, it) }
+}
 
 @Composable
 fun MusicScreen(
@@ -127,7 +155,10 @@ fun MusicScreen(
                         modifier = Modifier.padding(start = 24.dp, top = 32.dp, bottom = 16.dp)
                     )
                     LazyColumn(modifier = Modifier.padding(horizontal = 12.dp)) {
-                        itemsIndexed(MusicLibrary.morceaux) { index, morceau ->
+                        itemsIndexed(
+                            items = MusicLibrary.morceaux,
+                            key = { _, morceau -> morceau.id }
+                        ) { index, morceau ->
                             LibraryItem(
                                 morceau = morceau,
                                 selected = index == musicPlayer.currentindex,
@@ -193,6 +224,7 @@ fun MusicScreen(
                         if (track != null) {
                             CoverImage(
                                 track = track,
+                                taillePx = 1000,
                                 corner = 14.dp,
                                 modifier = Modifier
                                     .size(cote)
@@ -292,15 +324,43 @@ fun MusicScreen(
                         horizontalArrangement = Arrangement.SpaceEvenly,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
+                        // Bouton aléatoire (orange + point quand activé)
+                        IconButton(
+                            onClick = { musicPlayer.toggleRandom() },
+                            modifier = Modifier.size(48.dp)
+                        ) {
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Shuffle,
+                                    contentDescription = if (musicPlayer.random) "Aléatoire activé"
+                                    else "Aléatoire désactivé",
+                                    tint = if (musicPlayer.random) LentuneOrange else LentuneTextSecondary,
+                                    modifier = Modifier.size(26.dp)
+                                )
+                                Spacer(modifier = Modifier.height(3.dp))
+                                Box(
+                                    modifier = Modifier
+                                        .size(4.dp)
+                                        .clip(CircleShape)
+                                        .background(
+                                            if (musicPlayer.random) LentuneOrange else Color.Transparent
+                                        )
+                                )
+                            }
+                        }
+
                         IconButton(
                             onClick = { musicPlayer.previous() },
-                            modifier = Modifier.size(64.dp)
+                            modifier = Modifier.size(56.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.SkipPrevious,
                                 contentDescription = "Précédent",
                                 tint = LentuneTextPrimary,
-                                modifier = Modifier.size(44.dp)
+                                modifier = Modifier.size(40.dp)
                             )
                         }
 
@@ -323,15 +383,18 @@ fun MusicScreen(
 
                         IconButton(
                             onClick = { musicPlayer.next() },
-                            modifier = Modifier.size(64.dp)
+                            modifier = Modifier.size(56.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.SkipNext,
                                 contentDescription = "Suivant",
                                 tint = LentuneTextPrimary,
-                                modifier = Modifier.size(44.dp)
+                                modifier = Modifier.size(40.dp)
                             )
                         }
+
+                        // Même largeur que le bouton aléatoire, pour garder les commandes centrées
+                        Spacer(modifier = Modifier.size(48.dp))
                     }
                 }
             }
@@ -339,25 +402,26 @@ fun MusicScreen(
     }
 }
 
-// Pochette arrondie ; si l'image est introuvable, on affiche un carré orange sombre avec une note
+// Pochette arrondie, décodée en taille réduite hors du thread principal ;
+// si l'image est introuvable, carré orange sombre avec une note
 @Composable
 private fun CoverImage(
     track: Track,
+    taillePx: Int,
     modifier: Modifier = Modifier,
     corner: Dp = 8.dp
 ) {
     val context = LocalContext.current
-    val bitmap = remember(track.nom_cover, track.uricover) {
-        runCatching {
-            context.assets.open(chemincover(track)).use {
-                BitmapFactory.decodeStream(it)?.asImageBitmap()
-            }
-        }.getOrNull()
+    val bitmap by produceState<ImageBitmap?>(null, track.nom_cover, track.uricover) {
+        value = withContext(Dispatchers.IO) {
+            chargerCover(context, chemincover(track), taillePx)
+        }
     }
+    val image = bitmap
     val shape = RoundedCornerShape(corner)
-    if (bitmap != null) {
+    if (image != null) {
         Image(
-            bitmap = bitmap,
+            bitmap = image,
             contentDescription = track.nom_cover,
             modifier = modifier.clip(shape),
             contentScale = ContentScale.Crop
@@ -397,6 +461,7 @@ private fun LibraryItem(
     ) {
         CoverImage(
             track = morceau,
+            taillePx = 160,
             corner = 6.dp,
             modifier = Modifier.size(52.dp)
         )

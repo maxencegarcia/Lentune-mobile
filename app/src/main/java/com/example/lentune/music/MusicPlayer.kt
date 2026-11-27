@@ -27,6 +27,10 @@ class MusicPlayer (context: Context){
     var timemusic by mutableStateOf(0L)
         private set
     private var pendingTracks: List<Track>? = null
+    private var sizetrack = 2 // 2 c'est juste pour proteger d'une erreur si jamais je met 0
+    var random by mutableStateOf(true)
+        private set
+    private var valuerandom = 0
 
     private val listener = object : Player.Listener{
         override fun onIsPlayingChanged(isPlaying: Boolean){
@@ -44,6 +48,11 @@ class MusicPlayer (context: Context){
                 timemusic = duration
             }
             currentindex = player.currentMediaItemIndex
+            if (random == true){
+                player.shuffleModeEnabled =true
+            }
+            else
+                player.shuffleModeEnabled = false
         }
         override fun onPlaybackStateChanged(state: Int){
             val player = controller ?: return
@@ -109,11 +118,19 @@ class MusicPlayer (context: Context){
     }
     fun next(){
         val player = controller ?: return
-        player.seekToNextMediaItem()
+        if (random == true){
+            valuerandom = (0 until sizetrack).random()
+            player.seekTo(valuerandom, 0)
+        }else
+            player.seekToNextMediaItem()
     }
     fun previous(){
         val player = controller ?: return
-        player.seekToPrevious()
+        if (random == true){
+            valuerandom = (0 until sizetrack).random()
+            player.seekTo(valuerandom, 0)
+        }else
+            player.seekToPrevious()
     }
     fun moove( positionEnMs: Long){
         val player = controller ?: return
@@ -128,7 +145,10 @@ class MusicPlayer (context: Context){
         }
     }
 
-
+    fun toggleRandom(){
+        random = !random
+        controller?.shuffleModeEnabled = random
+    }
     fun release() {
         controller?.removeListener(listener)
         MediaController.releaseFuture(controllerfuture)
@@ -151,6 +171,7 @@ class MusicPlayer (context: Context){
             MediaItem.fromUri(chemin)})
         player.setMediaItems(item)
         currentindex = 0
+        sizetrack = track.size
         player.repeatMode = Player.REPEAT_MODE_ALL
         player.prepare()
     }
