@@ -77,6 +77,12 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import kotlinx.coroutines.withContext
+import android.net.Uri
+import android.provider.OpenableColumns
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts.GetContent
+import com.example.lentune.music.MusicLibrary.morceaux
+
 
 // ---------- Palette noir / orange ----------
 private val LentuneOrange = Color(0xFFFF7A00)
@@ -116,7 +122,6 @@ private fun chargerCover(context: Context, chemin: String, taille: Int): ImageBi
             ?.asImageBitmap()
     }.getOrNull()?.also { coverCache.put(cle, it) }
 }
-
 @Composable
 fun MusicScreen(
     musicPlayer: MusicPlayer,
@@ -129,6 +134,7 @@ fun MusicScreen(
             delay(500)
         }
     }
+    val contextadd = LocalContext.current
 
     // Icônes de la barre d'état / navigation en clair sur fond noir
     val activity = LocalContext.current as? Activity
@@ -194,6 +200,21 @@ fun MusicScreen(
                     if (recherche.text.toString() == "" && temporecherchemusiclibrairie != null){
                         tracks = temporecherchemusiclibrairie
                         temporecherchemusiclibrairie = null
+                    }
+                    val getContent = rememberLauncherForActivityResult(GetContent()){ uri: Uri? ->
+                        uri?.let {
+                            val id = morceaux.size + 1
+                            val titrefichi = getFileName(contextadd, uri)
+                            morceaux.add(Track(id = id.toString(), titre = titrefichi, nom_fichier = uri.toString(), nom_cover = "default_cover.png"))
+                        }
+
+                    }
+                    IconButton(
+                        onClick = {
+                            getContent.launch("audio/*")
+                        }
+                    ) {
+                        Text("Choisir une musique")
                     }
                     Text(
                         text = "WaW jolie bibliothèque",
@@ -541,4 +562,19 @@ private fun formatTime(ms: Long): String {
     val secondes = (ms / 1000) % 60
 
     return "%d:%02d".format(minutes, secondes)
+}
+ // pour les import de musique
+fun getFileName(context: Context, uri: Uri): String {
+    var result = "Fichier inconnu"
+
+    context.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
+        if (cursor.moveToFirst()) {
+            val index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+            if (index >= 0) {
+                result = cursor.getString(index)
+            }
+        }
+    }
+
+    return result
 }
