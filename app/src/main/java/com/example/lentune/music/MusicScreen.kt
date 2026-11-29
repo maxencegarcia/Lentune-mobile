@@ -2,6 +2,7 @@ package com.example.lentune.music
 
 import android.app.Activity
 import android.content.Context
+import android.content.Intent
 import android.graphics.BitmapFactory
 import android.util.LruCache
 import androidx.compose.foundation.Image
@@ -80,6 +81,7 @@ import kotlinx.coroutines.withContext
 import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.result.contract.ActivityResultContracts.GetContent
 import com.example.lentune.music.MusicLibrary.morceaux
 
@@ -201,17 +203,19 @@ fun MusicScreen(
                         tracks = temporecherchemusiclibrairie
                         temporecherchemusiclibrairie = null
                     }
-                    val getContent = rememberLauncherForActivityResult(GetContent()){ uri: Uri? ->
+                    val getContent = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()){ uri: Uri? ->
                         uri?.let {
+                            val takeFlags = Intent.FLAG_GRANT_READ_URI_PERMISSION
+                            contextadd.contentResolver.takePersistableUriPermission(it, takeFlags)
                             val id = morceaux.size + 1
                             val titrefichi = getFileName(contextadd, uri)
-                            morceaux.add(Track(id = id.toString(), titre = titrefichi, nom_fichier = uri.toString(), nom_cover = "default_cover.png"))
+                            morceaux.add(Track(id = id.toString(), titre = titrefichi, nom_fichier = titrefichi, uri = uri.toString(), nom_cover = "default_cover.png"))
                         }
 
                     }
                     IconButton(
                         onClick = {
-                            getContent.launch("audio/*")
+                            getContent.launch(arrayOf("audio/*"))
                         }
                     ) {
                         Text("Choisir une musique")
