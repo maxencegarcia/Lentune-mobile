@@ -84,6 +84,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.result.contract.ActivityResultContracts.GetContent
 import com.example.lentune.music.MusicLibrary.morceaux
+import android.util.Log
 
 
 // ---------- Palette noir / orange ----------
@@ -190,28 +191,31 @@ fun MusicScreen(
                             .fillMaxWidth()
                             .padding(horizontal = 12.dp, vertical = 8.dp)
                     )
-                    var tracks = MusicLibrary.morceaux
-                    var temporecherchemusiclibrairie : MutableList<Track>? = null
-                    if (recherche.text.toString() != ""){
-                        temporecherchemusiclibrairie = tracks
-                        tracks = tracks.filter {
-                            it.titre.contains(recherche.text.toString(), ignoreCase = true) ||
-                                    it.artiste?.contains(recherche.text.toString(), ignoreCase = true) == true
-                        } as MutableList<Track>
-                    }
-                    if (recherche.text.toString() == "" && temporecherchemusiclibrairie != null){
-                        tracks = temporecherchemusiclibrairie
-                        temporecherchemusiclibrairie = null
-                    }
-                    val getContent = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()){ uri: Uri? ->
-                        uri?.let {
-                            val takeFlags = Intent.FLAG_GRANT_READ_URI_PERMISSION
-                            contextadd.contentResolver.takePersistableUriPermission(it, takeFlags)
-                            val id = morceaux.size + 1
-                            val titrefichi = getFileName(contextadd, uri)
-                            morceaux.add(Track(id = id.toString(), titre = titrefichi, nom_fichier = titrefichi, uri = uri.toString(), nom_cover = "default_cover.png"))
+                    val texteRecherche = recherche.text.toString()
+                    val tracks: List<Track> = if (texteRecherche.isEmpty()) {
+                        MusicLibrary.morceaux
+                    } else {
+                        MusicLibrary.morceaux.filter {
+                            it.titre.contains(texteRecherche, ignoreCase = true) ||
+                                    it.artiste?.contains(texteRecherche, ignoreCase = true) == true
                         }
-
+                    }
+                    val getContent = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+                        uri?.let {
+                            try {
+                                contextadd.contentResolver.takePersistableUriPermission(
+                                    it, Intent.FLAG_GRANT_READ_URI_PERMISSION
+                                )
+                            } catch (e: SecurityException) {
+                                Log.w("Lentune", "Permission persistante refusée pour $it", e)
+                            }
+                            val id = it.toString()
+                            if (MusicLibrary.morceaux.any { t -> t.id == id }) return@let // déjà ajouté
+                            val titre = getFileName(contextadd, it).substringBeforeLast('.')
+                            val track = Track(id = id, titre = titre, nom_fichier = titre, uri = id)
+                            MusicLibrary.ajouter(track)
+                            musicPlayer.ajouter(track)
+                        }
                     }
                     IconButton(
                         onClick = {

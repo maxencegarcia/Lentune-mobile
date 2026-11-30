@@ -175,6 +175,11 @@ class MusicPlayer (context: Context){
         player.repeatMode = Player.REPEAT_MODE_ALL
         player.prepare()
     }
+    fun ajouter(track: Track) {
+        val player = controller ?: return
+        player.addMediaItem(MediaItem.fromUri(MusicLibrary.cheminmusic(track)))
+        sizetrack = player.mediaItemCount
+    }
 
 
 }
