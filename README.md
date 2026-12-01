@@ -16,12 +16,24 @@ Je n'ai absolument aucune idée de la direction que prendra ce projet, ni jusqu'
 
 Tâches que je voudrais réalisé :
 - [x] optimiser la bibliothèque quand il y a beaucoup de musique et donc de cover a afficher
-- [ ] rajouter de quoi rechercher des musique dans la bibliothèque
-- [ ] rajouter des musique sans devoir passer par le code et devoir ecrire dedans (déjà fait une experimentation avec ytdlp mais la version android refuse d'installer des musique youtube etc donc a voir peut etre en passant par le stockage du téléphone)
+- [x] rajouter de quoi rechercher des musique dans la bibliothèque
+- [x] rajouter des musique sans devoir passer par le code et devoir ecrire dedans (déjà fait une experimentation avec ytdlp mais la version android refuse d'installer des musique youtube etc donc a voir peut etre en passant par le stockage du téléphone)
 - [ ] faire une version desktop (dernier point a faire et du coup ça ne seras surement pas sur ce repo)
 - [x] ajouter une option pour avoir de l'aléatoire dans les musique
 
+il y a 2 apk disponible un apk simple il y a rien d'autre que l'application dedans et un apk "perso" c'est le meme que le simple a la differance que mes musique sont dedans
+ps : toujours considérer que la version perso est la version stable 
+
+pour lancer l'application :
+* si vous prenez l'apk il suffit de l'installer puis de cliquer sur l'icone 
+* si vous prenez le code bas c'est que vous êtes dev donc vous savez compiler un projet sur android studio sinon prenez l'apk
+
 si jamais l'app ressemble a ça :
+
+<img width="371" height="860" alt="image" src="https://github.com/user-attachments/assets/e8247e47-3994-4eb8-b60b-c41cf38a194d" />
+<img width="371" height="860" alt="image" src="https://github.com/user-attachments/assets/2b53812e-72d5-41f1-9bf8-c1e4c99fbe42" />
+
+pour comparaison avec la premierer version utilisable
 
 <img width="384" height="865" alt="image" src="https://github.com/user-attachments/assets/205727bf-bbe0-482b-92e5-a0d29645e4ca" />
 
